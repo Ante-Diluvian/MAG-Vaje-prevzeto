@@ -1,0 +1,40 @@
+package si.delavnica.api.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import si.delavnica.api.repository.__Repozitorij__;
+
+// __Opis__: katero zgodbo ali pravilo testi pokrivajo (npr. "Izdaja računa (UZ-11)").
+@ExtendWith(MockitoExtension.class)
+class __Servis__Test {
+
+	@Mock
+	private __Repozitorij__ repozitorij;
+
+	@InjectMocks
+	private __Servis__ storitev;
+
+	@Test
+	void neobstojecZapisVrne404() {
+		var id = UUID.randomUUID();
+		when(repozitorij.findById(id)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> storitev.getById(id))
+				.isInstanceOfSatisfying(ResponseStatusException.class,
+						napaka -> assertThat(napaka.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+	}
+
+	// Za vsako pravilo: uspešen primer (assertThat na rezultat ali verify na repozitorij)
+	// in vsaka napaka (assertThatThrownBy s pričakovanim statusom).
+}

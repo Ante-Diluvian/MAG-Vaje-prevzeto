@@ -1,0 +1,19 @@
+<app-page-header naslov="__naslov__" />
+
+<div class="panel">
+  <table>
+    <!-- stolpce zamenjaj s polji zapisa -->
+    <tr>
+      <th>Oznaka</th>
+    </tr>
+    @for (zapis of seznam.value(); track zapis.id) {
+      <tr>
+        <td>{{ zapis.id }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td class="empty" colspan="1">Ni zapisov.</td>
+      </tr>
+    }
+  </table>
+</div>
