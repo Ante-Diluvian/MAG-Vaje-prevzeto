@@ -1,0 +1,112 @@
+# AGENTS.md
+
+Navodila za agente (Claude Code ipd.) v projektu Mehanična delavnica: Angular frontend, Spring Boot
+backend, baza CockroachDB. Koda, komentarji, testi in dokumentacija so v slovenščini.
+
+## Ukazi
+
+Backend (`backend/delavnica-api`, JDK 25 ali novejši):
+
+```bash
+./mvnw -B checkstyle:check            # lint (Checkstyle, checkstyle.xml)
+./mvnw -B test                        # testi (JUnit, baza H2, profil "test") + pokritost JaCoCo
+./mvnw -B -DskipTests package         # gradnja jar
+./mvnw spring-boot:run                # zagon na :8080, potrebuje bazo (glej spodaj)
+```
+
+Baza za lokalni zagon (iz korena repozitorija): `DB_NAME=delavnica docker compose up -d db`.
+Celoten backend v Dockerju: `DB_NAME=delavnica docker compose up --build`.
+
+Frontend (`frontend/delavnica-web`, Node 24+):
+
+```bash
+npm ci                                # namestitev odvisnosti
+npm start                             # ng serve na :4200, /api gre prek proxy.conf.json na :8080
+npm run lint                          # ESLint (angular-eslint)
+npm run test:ci                       # testi (Vitest) + pokritost, brez watch načina
+npm run build                         # gradnja v dist/delavnica-web/browser
+npx prettier --write <datoteke>       # formatiranje
+```
+
+Swagger: http://localhost:8080/swagger-ui/index.html. Testni račun ob prvem zagonu: `vodja@delavnica.si`
+(geslo iz `ZACETNI_VODJA_GESLO`, lokalno privzeto `vodja123`).
+
+## Struktura
+
+```
+backend/delavnica-api/src/main/java/si/delavnica/api/
+  controller/   REST kontrolerji (/api/...), tanki, samo kličejo servis
+  service/      poslovna logika; CrudService je osnova za CRUD, NalogDostop omeji stranko
+  repository/   Spring Data JPA repozitoriji
+  model/        JPA entitete (BaseEntity z UUID id); iz njih Hibernate ustvari tabele
+  dto/          Java recordi za odgovore in zahteve
+  config/       SecurityConfig (JWT, vloge, CORS), obravnava napak, OpenAPI
+backend/delavnica-api/src/test/   testi; service/Podatki.java ustvarja testne podatke
+frontend/delavnica-web/src/app/
+  core/         AuthService, guardi, interceptorji, models.ts (tipi)
+  core/api/     servisi za REST vire (dedujejo CrudService)
+  features/     strani, ena mapa na stran (nalogi, vozila, deli, racuni, uporabniki, porocilo, prijava)
+  shared/       skupne komponente (obrazec-dialog, page-header, status-badge) in pipe
+frontend/delavnica-web/src/testing/   pomožne funkcije za teste (testniZeton)
+docs/           zasnova, podatkovni model, user stories, wireframes, ADR, specifikacije
+deploy/, docker-compose.yml, db/, .github/workflows/   namestitev in CI/CD
+```
+
+## Dokumentacija: kdaj jo prebrati
+
+- `docs/05-uporabniske-zgodbe.md`: pred vsako novo funkcionalnostjo ali spremembo obnašanja. Zgodbe so
+  označene `UZ-xx` s sprejemnimi kriteriji.
+- `docs/specs/NNN-<ime>/` (`spec.md`, `plan.md`, `tasks.md`): pri delu na funkcionalnosti, ki ima
+  specifikacijo. Najprej spec, nato plan, nato naloge.
+- `docs/03-podatkovni-model.md`: pred spreminjanjem entitet ali DTO-jev.
+- `docs/05-wireframes.md` in `docs/wireframes/`: pred novo stranjo ali spremembo videza.
+- `docs/adr/`: pred spremembo arhitekture, knjižnic ali načina dela (npr. avtentikacija, baza). Nova
+  odločitev = nov ADR po `docs/adr/adr-template.md` z naslednjo številko.
+- `docs/04-arhitektura-in-tehnoloski-sklad.md`, `docs/07-pregled-projekta.md`: pregled arhitekture
+  in tega, kaj je že implementirano.
+
+## Konvencije
+
+Splošno:
+- Imena razredov, metod, spremenljivk, testov in komentarji so v slovenščini (`ustvari`, `izbrisi`,
+  `NalogService`, `jeVodja`). Šumnike v imenih kode izpusti (`izbrisi`, ne `izbriši`).
+- Commiti: `tip: kratek opis v slovenščini` (`feat`, `fix`, `test`, `docs`, `ci`, `chore`, `refactor`).
+
+Backend:
+- Zamik s tabulatorji, vrstica največ 150 znakov (Checkstyle).
+- Lombok: entitete `@Getter @Setter`, kontrolerji in servisi `@RequiredArgsConstructor`.
+- Poti REST v množini: `/api/vozila`, `/api/nalogi`, `/api/deli`, `/api/racuni`, `/api/uporabniki`.
+- Napake vračaj z `ResponseStatusException` (400 neveljaven vnos, 404 ne obstaja, 409 konflikt), sporočilo
+  v slovenščini; frontend ga pokaže uporabniku.
+- Pravice: pravila po vlogah v `SecurityConfig`, omejitve na lastne podatke stranke v servisu.
+- Testi: JUnit 5 + Mockito + AssertJ. Servisi kot enotski testi (`@InjectMocks`), varnost in API z
+  MockMvc (`@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test")`). Ime testa opiše obnašanje,
+  npr. `dodajDelZavrneKolicinoVecjoOdZaloge`.
+
+Frontend:
+- Angular 22: samostojne komponente, zoneless, signali, `inject()`, signal forms
+  (`@angular/forms/signals`), Angular Material.
+- Datoteke brez pripone `.component`: `features/vozila/vozila.ts` + `vozila.html`, razred `Vozila`.
+- Komponente ne kličejo `HttpClient` neposredno: klic gre prek servisa v `core/api/` z relativno potjo
+  `/api/...` (URL backenda doda `apiUrlInterceptor`).
+- Prettier (širina 100, enojni narekovaji, 2 presledka), selektorji s predpono `app`.
+- Testi: Vitest, `*.spec.ts` ob datoteki, TestBed in `HttpTestingController`, žeton prek `testniZeton()`.
+
+## Pred oddajo spremembe
+
+1. Za vsak del, ki si ga spremenil, poženi lint in teste z zgornjimi ukazi (backend:
+   `./mvnw -B checkstyle:check test`; frontend: `npm run lint && npm run test:ci`). Če nisi prepričan,
+   poženi oboje.
+2. Nova logika ima teste. Obstoječih testov ne briši in ne oslabi, da bi prešli.
+3. V povzetku navedi, katere ukaze si pognal in ali so uspeli. Ne trdi, da deluje, če nisi preveril.
+
+## Brez izrecne potrditve uporabnika ne spreminjaj
+
+- `.github/workflows/` (CI/CD) in `deploy/`, `docker-compose.yml`, `db/`, `Dockerfile`-i.
+- Konfiguracij okolja: `application.yml`, `application-test.yml`, `public/env.js`, `proxy.conf.json`,
+  datoteke `.env` in skrivnosti (teh ne beri in ne izpisuj).
+- Entitet v `model/`: Hibernate iz njih sam spreminja tabele (ADR 0005), zato je to migracija baze.
+- Odvisnosti: `pom.xml`, `package.json`, `package-lock.json`.
+- Pravil linterjev: `checkstyle.xml`, `eslint.config.js` (napako popravi v kodi, ne v pravilih).
+- `SecurityConfig` (pravice po vlogah) in nastavitev agenta (`AGENTS.md`, `CLAUDE.md`, `.claude/`).
+- Brez potrditve ne izvajaj `git push`, ne spreminjaj zgodovine in ne commitaj na `main`.
