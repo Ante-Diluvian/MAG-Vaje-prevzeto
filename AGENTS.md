@@ -123,3 +123,13 @@ Frontend:
   ukaza ne obidi z drugim zapisom, ampak prosi uporabnika, naj ga požene sam.
 - `ask`: datoteke iz zgornjega seznama, `git push`, `git rebase`, `git commit --amend` in
   `npm install` zahtevajo potrditev. `allow`: lint, testi, gradnja in Prettier tečejo brez vprašanja.
+
+## MCP (`.mcp.json`)
+
+- `github`: oddaljeni strežnik GitHub MCP (repozitorij, PR-ji, Actions, issue-ji) za
+  `Ante-Diluvian/MAG-Vaje-prevzeto`. Uporabi ga za stanje cevovoda po pushu, branje logov padlega
+  joba in odprtje PR-ja z opisom (`gh` ni nameščen).
+- Žeton je v okoljski spremenljivki `GITHUB_PERSONAL_ACCESS_TOKEN`. Nikoli ga ne zapiši v datoteko,
+  ne izpiši in ne pošlji naprej. Če manjka, prosi uporabnika, naj ga nastavi.
+- Združevanje PR-jev in spreminjanje datotek prek API-ja (`merge_pull_request`, `push_files` …) je v
+  `deny`; ustvarjanje PR-jev, vej in komentarjev zahteva potrditev.
