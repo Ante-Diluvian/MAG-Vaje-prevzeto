@@ -110,3 +110,16 @@ Frontend:
 - Pravil linterjev: `checkstyle.xml`, `eslint.config.js` (napako popravi v kodi, ne v pravilih).
 - `SecurityConfig` (pravice po vlogah) in nastavitev agenta (`AGENTS.md`, `CLAUDE.md`, `.claude/`).
 - Brez potrditve ne izvajaj `git push`, ne spreminjaj zgodovine in ne commitaj na `main`.
+
+## Varovala (`.claude/settings.json`, `.claude/hooks/`)
+
+- Po vsakem `Edit`/`Write` hook `formatiraj-in-preveri.sh` formatira datoteko v `frontend/.../src`
+  s Prettierjem in jo preveri z ESLintom, za Javo v `backend/.../src` požene Checkstyle. Če vrne
+  napake, jih takoj popravi v kodi. Hook ne nadomesti testov iz razdelka „Pred oddajo spremembe“.
+- `deny`: branje in urejanje `.env`/`.env.*`, branje zasebnih ključev (`*.pem`, `*.key`, `*.p12`,
+  `*.jks`, `id_rsa*`, `~/.ssh/`), `rm -rf`, `sudo`, `git push --force`/`-f`, `git reset --hard`.
+- Hook `varuh-ukazov.sh` pred vsakim ukazom v lupini ujame še različice, ki jih `deny` ne
+  (`rm -r -f`, `git push origin +main`, `cat .env`, `printenv`, `echo $..._TOKEN`). Blokiranega
+  ukaza ne obidi z drugim zapisom, ampak prosi uporabnika, naj ga požene sam.
+- `ask`: datoteke iz zgornjega seznama, `git push`, `git rebase`, `git commit --amend` in
+  `npm install` zahtevajo potrditev. `allow`: lint, testi, gradnja in Prettier tečejo brez vprašanja.
