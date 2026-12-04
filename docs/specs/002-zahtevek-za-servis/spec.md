@@ -5,7 +5,7 @@
 | Zgodba | [UZ-20 Zahtevek za servis](../../05-uporabniske-zgodbe.md#uz-20-zahtevek-za-servis) |
 | Funkcionalnost | F14 iz [02-funkcionalnosti-in-obseg.md](../../02-funkcionalnosti-in-obseg.md) |
 | Vloga | Stranka (odda), Vodja (pretvori v nalog) |
-| Stanje | v pregledu |
+| Stanje | implementirano (veja `feature/002-zahtevek-za-servis`) |
 
 ## Problem
 
