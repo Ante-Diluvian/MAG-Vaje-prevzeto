@@ -20,7 +20,9 @@ metodo in pot, telo zahteve, odgovor, vloge (MEHANIK, STRANKA, VODJA) in napake 
 
 1. **DTO** (če odgovor ali zahteva ni kar entiteta): `record` v `dto/`, npr.
    `public record DodajDelDto(UUID delId, @Min(1) int kolicina) {}`.
-   V kontrolerju ga sprejmi z `@RequestBody @Valid`.
+   V kontrolerju ga sprejmi z `@RequestBody @Valid`. Napaka `@Valid` vrne 400 s privzetim angleškim
+   sporočilom Springa (`NapakeHandler` ga ne prevede). Če mora uporabnik videti razlog (npr. prazen
+   opis v obrazcu), vnos preveri v servisu z `ResponseStatusException` in slovenskim sporočilom.
 2. **Repozitorij**: izpeljana poizvedba (`findByVoziloLastnikId`) ali JPQL z `@Query`.
    Posodobitve z `@Modifying @Transactional`.
 3. **Servis**: vsa logika je tu, kontroler samo kliče servis.
@@ -38,7 +40,8 @@ metodo in pot, telo zahteve, odgovor, vloge (MEHANIK, STRANKA, VODJA) in napake 
    Če nova točka potrebuje drugačno pravilo, predlagaj spremembo in počakaj na potrditev
    uporabnika (AGENTS.md). Ne odpiraj dostopa širše, kot ga zahteva zgodba.
 6. **Entitete** (`model/`): nov stolpec ali tabela je sprememba baze (Hibernate `ddl-auto: update`).
-   Predlagaj jo in počakaj na potrditev.
+   Predlagaj jo in počakaj na potrditev. Po potrditvi dopolni še `docs/03-podatkovni-model.md`
+   (opis entitete, povezave in diagram mermaid), da dokumentacija ostane enaka kodi.
 
 ## 3. Testi
 
@@ -48,7 +51,8 @@ napiši oboje:
 - **Enotski test servisa** po predlogi [predloge/ServisTest.java.tmpl](predloge/ServisTest.java.tmpl):
   `src/test/java/si/delavnica/api/service/<Servis>Test.java`. Testne entitete in žeton ustvari s
   `Podatki` (`uporabnik`, `vozilo`, `nalog`, `del`, `postavka`, `zeton`). Pokrij uspešen primer in
-  vsako napako, ki jo servis vrže.
+  vsako napako, ki jo servis vrže. Test `neobstojecZapisVrne404` iz predloge velja za servise z
+  iskanjem po ID (`CrudService.getById`, `findById`); pri servisu brez tega ga zamenjaj s testi pravil.
 - **API test** po predlogi [predloge/ApiTest.java.tmpl](predloge/ApiTest.java.tmpl):
   `src/test/java/si/delavnica/api/controller/<Vir>ApiTest.java`. Preveri, da točka zavrne
   neprijavljenega (401) in vlogo brez pravic (403) ter vrne pravilen status za dovoljeno vlogo.
