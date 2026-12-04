@@ -46,6 +46,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/uporabniki/**").hasRole("VODJA")
 						.requestMatchers(HttpMethod.GET, "/api/porocilo").hasRole("VODJA")
 						.requestMatchers(HttpMethod.GET, "/api/deli/predlog-narocila").hasRole("VODJA")
+						.requestMatchers(HttpMethod.GET, "/api/vozila/opomniki").hasRole("VODJA")
 						.requestMatchers(HttpMethod.GET, "/api/deli/**").hasAnyRole("MEHANIK", "VODJA")
 						.requestMatchers(HttpMethod.GET, "/api/**").authenticated() // stranka je v kontrolerjih omejena na svoje
 						.requestMatchers(HttpMethod.PUT, "/api/nalogi/*").hasAnyRole("MEHANIK", "VODJA")

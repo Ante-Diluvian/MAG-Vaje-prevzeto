@@ -13,8 +13,6 @@ cockroach-data/
 .vscode/
 *.iml
 
-CLAUDE.md
-
 # Ostalo
 .env
 navodila/

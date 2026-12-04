@@ -1,0 +1,14 @@
+import { Component, inject } from '@angular/core';
+import { __Servis__ } from '../../core/api/__servis__.service';
+import { PageHeader } from '../../shared/page-header/page-header';
+
+// Stran __naslov__: kaj prikazuje in kdo jo vidi (npr. "seznam vozil, dodaja jih vodja").
+@Component({
+  imports: [PageHeader],
+  templateUrl: './__ime__.html',
+})
+export class __Ime__ {
+  private api = inject(__Servis__);
+
+  protected readonly seznam = this.api.seznam();
+}

@@ -1,0 +1,41 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { testniZeton } from '../../../testing/testni-zeton';
+import { __Ime__ } from './__ime__';
+
+describe('__Ime__', () => {
+  let streznik: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('token', testniZeton('VODJA'));
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    streznik = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => streznik.verify());
+
+  it('prikaže zapise, ki jih vrne API', async () => {
+    const fixture = TestBed.createComponent(__Ime__);
+    TestBed.tick(); // sproži zahtevo httpResource; whenStable() pred odgovorom bi čakal v nedogled
+
+    streznik.expectOne('__pot__').flush([{ id: 'zapis-1' }]);
+    await fixture.whenStable();
+
+    const celice: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('td'));
+    expect(celice.map((c) => c.textContent?.trim())).toContain('zapis-1');
+  });
+
+  it('brez zapisov pokaže prazen seznam', async () => {
+    const fixture = TestBed.createComponent(__Ime__);
+    TestBed.tick();
+
+    streznik.expectOne('__pot__').flush([]);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.empty')?.textContent).toContain('Ni zapisov');
+  });
+});

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledMcpjsonServers": ["github"],
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -B checkstyle:check*)",
+      "Bash(./mvnw -B test*)",
+      "Bash(./mvnw -B -DskipTests package*)",
+      "Bash(npm ci)",
+      "Bash(npm run lint*)",
+      "Bash(npm run test:ci*)",
+      "Bash(npm run build*)",
+      "Bash(npx prettier *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/*.jks)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ecdsa*)",
+      "Read(**/id_ed25519*)",
+      "Read(~/.ssh/**)",
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -r -f *)",
+      "Bash(sudo *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "mcp__github__merge_pull_request",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__delete_file",
+      "mcp__github__create_repository",
+      "mcp__github__fork_repository",
+      "mcp__github__delete_repository"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git commit --amend*)",
+      "Bash(git rebase *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm uninstall *)",
+      "mcp__github__create_pull_request",
+      "mcp__github__update_pull_request",
+      "mcp__github__create_branch",
+      "mcp__github__issue_write",
+      "mcp__github__add_issue_comment",
+      "mcp__github__pull_request_review_write",
+      "mcp__github__add_comment_to_pending_review",
+      "mcp__github__add_reply_to_pull_request_comment",
+      "mcp__github__update_issue_comment",
+      "mcp__github__sub_issue_write",
+      "mcp__github__update_pull_request_branch",
+      "mcp__github__actions_run_trigger",
+      "Edit(**/.github/workflows/**)",
+      "Edit(**/deploy/**)",
+      "Edit(**/docker-compose.yml)",
+      "Edit(**/db/**)",
+      "Edit(**/*Dockerfile)",
+      "Edit(**/application.yml)",
+      "Edit(**/application-test.yml)",
+      "Edit(**/public/env.js)",
+      "Edit(**/proxy.conf.json)",
+      "Edit(**/src/main/java/si/delavnica/api/model/**)",
+      "Edit(**/SecurityConfig.java)",
+      "Edit(**/pom.xml)",
+      "Edit(**/package.json)",
+      "Edit(**/package-lock.json)",
+      "Edit(**/checkstyle.xml)",
+      "Edit(**/eslint.config.js)",
+      "Edit(**/AGENTS.md)",
+      "Edit(**/CLAUDE.md)",
+      "Edit(**/.claude/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/varuh-ukazov.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/formatiraj-in-preveri.sh",
+            "timeout": 120,
+            "statusMessage": "Formatiranje in lint"
+          }
+        ]
+      }
+    ]
+  }
+}
