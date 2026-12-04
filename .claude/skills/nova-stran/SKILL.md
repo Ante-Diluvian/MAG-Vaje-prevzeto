@@ -26,9 +26,14 @@ Poti so relativne na `frontend/delavnica-web/src/app/`. Predloge imajo oznake `_
 1. Ustvari `features/__ime__/__ime__.ts` in `__ime__.html` po predlogah
    [predloge/stran.ts.tmpl](predloge/stran.ts.tmpl) in [predloge/stran.html.tmpl](predloge/stran.html.tmpl).
    Komponenta strani nima selektorja; razred je brez pripone (`Vozila`, ne `VozilaComponent`).
-2. Pot v `app.routes.ts` (v `children` pod `authGuard`), naloži se lenobno:
+2. Pot v `app.routes.ts` (v `children` pod `authGuard`), naloži se lenobno. Zapiši jo v obliki, kot jo
+   pusti Prettier (hook datoteko po urejanju formatira):
    ```ts
-   { path: '__ime__', canActivate: [vlogaGuard('VODJA')], loadComponent: () => import('./features/__ime__/__ime__').then((m) => m.__Ime__) },
+   {
+     path: '__ime__',
+     canActivate: [vlogaGuard('VODJA')],
+     loadComponent: () => import('./features/__ime__/__ime__').then((m) => m.__Ime__),
+   },
    ```
    `vlogaGuard` izpusti, če stran vidijo vse vloge. Guard je samo za uporabnika, pravo zaščito naredi backend.
 3. Povezava v meniju `app.html`, znotraj ustreznega `@if` (`auth.jeOsebje()` za mehanika in vodjo,

@@ -1,0 +1,46 @@
+<app-page-header naslov="Zahtevki za servis">
+  @if (jeStranka()) {
+    <button mat-flat-button (click)="oddaj()">Nov zahtevek</button>
+  }
+</app-page-header>
+
+<div class="panel">
+  <table>
+    <tr>
+      <th>Datum</th>
+      <th>Vozilo</th>
+      @if (jeVodja()) {
+        <th>Stranka</th>
+      }
+      <th>Opis</th>
+      <th>Stanje</th>
+      @if (jeVodja()) {
+        <th></th>
+      }
+    </tr>
+    @for (zahtevek of zahtevki.value(); track zahtevek.id) {
+      <tr>
+        <td>{{ zahtevek.datumOddaje | date: 'd. M. yyyy' }}</td>
+        <td>
+          <span class="plate">{{ zahtevek.registrska }}</span> {{ zahtevek.vozilo }}
+        </td>
+        @if (jeVodja()) {
+          <td>{{ zahtevek.stranka }}</td>
+        }
+        <td>{{ zahtevek.opis }}</td>
+        <td>{{ oznakeStanja[zahtevek.stanje] }}</td>
+        @if (jeVodja()) {
+          <td class="actions">
+            @if (zahtevek.stanje === 'ODDAN') {
+              <button mat-button (click)="ustvariNalog(zahtevek)">Ustvari nalog</button>
+            }
+          </td>
+        }
+      </tr>
+    } @empty {
+      <tr>
+        <td class="empty" [attr.colspan]="jeVodja() ? 6 : 4">Ni zahtevkov.</td>
+      </tr>
+    }
+  </table>
+</div>
