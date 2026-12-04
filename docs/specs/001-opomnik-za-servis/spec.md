@@ -5,7 +5,7 @@
 | Zgodba | [UZ-19 Opomnik za servis](../../05-uporabniske-zgodbe.md#uz-19-opomnik-za-servis) |
 | Funkcionalnost | F10 (opomnik za servis) iz [02-funkcionalnosti-in-obseg.md](../../02-funkcionalnosti-in-obseg.md) |
 | Vloga | Vodja |
-| Stanje | v pregledu |
+| Stanje | implementirano (veja `feature/001-opomnik-za-servis`) |
 
 ## Problem
 

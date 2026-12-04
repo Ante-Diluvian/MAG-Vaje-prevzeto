@@ -15,6 +15,7 @@ Backend (`backend/delavnica-api`, JDK 25 ali novejši):
 ```
 
 Baza za lokalni zagon (iz korena repozitorija): `DB_NAME=delavnica docker compose up -d db`.
+Docker mora teči; agent ga ne zažene sam (`sudo` je prepovedan), zato prosi uporabnika.
 Celoten backend v Dockerju: `DB_NAME=delavnica docker compose up --build`.
 
 Frontend (`frontend/delavnica-web`, Node 24+):
