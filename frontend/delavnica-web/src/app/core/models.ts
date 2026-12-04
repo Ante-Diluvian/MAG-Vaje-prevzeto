@@ -31,6 +31,21 @@ export interface Opomnik {
   zadnjiNalog: string | null;
 }
 
+export type StanjeZahtevka = 'ODDAN' | 'PRETVORJEN';
+
+// Zahtevek stranke za servis (UZ-20). nalogId je ID naloga, ko vodja zahtevek pretvori.
+export interface Zahtevek {
+  id: string;
+  voziloId: string;
+  registrska: string;
+  vozilo: string;
+  stranka: string | null;
+  opis: string;
+  stanje: StanjeZahtevka;
+  datumOddaje: string;
+  nalogId: string | null;
+}
+
 export interface PredlogNarocila {
   del: RezervniDel;
   manjka: number;

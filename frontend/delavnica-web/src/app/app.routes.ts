@@ -43,6 +43,11 @@ export const routes: Routes = [
         canActivate: [vlogaGuard('VODJA')],
         loadComponent: () => import('./features/opomniki/opomniki').then((m) => m.Opomniki),
       },
+      {
+        path: 'zahtevki',
+        canActivate: [vlogaGuard('STRANKA', 'VODJA')],
+        loadComponent: () => import('./features/zahtevki/zahtevki').then((m) => m.Zahtevki),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'nalogi' },
     ],
   },
