@@ -134,3 +134,11 @@ Frontend:
   ne izpiši in ne pošlji naprej. Če manjka, prosi uporabnika, naj ga nastavi.
 - Združevanje PR-jev in spreminjanje datotek prek API-ja (`merge_pull_request`, `push_files` …) je v
   `deny`; ustvarjanje PR-jev, vej in komentarjev zahteva potrditev.
+- `delavnica`: lastni strežnik v `mcp-server/` (stdio, Node 24+, [README](mcp-server/README.md)) nad
+  API-jem aplikacije. Branje: `seznam_nalogov`, `opomniki_za_servis`, `seznam_zahtevkov`,
+  `seznam_mehanikov`, `predlog_narocila`; pisanje (v `ask`): `pretvori_zahtevek_v_nalog`, `naroci_del`;
+  vir `delavnica://podatkovni-model`. Uporabi ga za pregled ali spremembo podatkov v aplikaciji
+  (npr. preverjanje nove funkcionalnosti), ne za spremembe kode. Backend mora teči.
+- Strežnik se prijavi z ločenim računom agenta (VODJA) iz `DELAVNICA_API_URL`, `DELAVNICA_AGENT_EMAIL`
+  in `DELAVNICA_AGENT_GESLO` (okolje ali `mcp-server/.env`, ki ga ne beri). Ko spremeniš endpoint, ki ga
+  orodje kliče, posodobi `mcp-server/src/streznik.ts` in poženi `cd mcp-server && npm run lint && npm test`.
