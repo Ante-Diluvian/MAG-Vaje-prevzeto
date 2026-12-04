@@ -19,7 +19,8 @@ Backend teče na brezplačni instanci Render, ki po 15 minutah brez prometa zasp
 | `backend/delavnica-api` | Spring Boot REST API (JWT, Swagger) |
 | `db` | Dockerfile za CockroachDB |
 | `docker-compose.yml` | zažene bazo in backend |
-| `docs` | zasnova (01–04), uporabniške zgodbe in wireframes (05), arhitekturne odločitve (`adr/`) |
+| `docs` | zasnova (01–04), uporabniške zgodbe in wireframes (05), arhitekturne odločitve (`adr/`), specifikacije (`specs/`) |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json` | nastavitve za agentno programiranje (glej spodaj) |
 
 ## Zagon
 
@@ -51,6 +52,50 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 
 `build` in `test` tečeta vzporedno, ko uspe `lint`. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
 
+## Agentno programiranje
+
+Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.
+
+### Zagon
+
+1. Namesti Claude Code (CLI ali namizna aplikacija Claude, zavihek Code) in se prijavi.
+2. Za strežnik GitHub MCP ustvari [fine-grained žeton](https://github.com/settings/personal-access-tokens/new), omejen na ta repozitorij:
+   Pull requests „Read and write“, Actions, Issues in Contents „Read-only“. Shrani ga v okoljsko spremenljivko
+   `GITHUB_PERSONAL_ACCESS_TOKEN`, ne v datoteko v repozitoriju:
+   - za CLI v terminalu: `export GITHUB_PERSONAL_ACCESS_TOKEN=...` v `~/.zshenv` ali `~/.bashrc`,
+   - za namizno aplikacijo, zagnano iz menija: vrstica `GITHUB_PERSONAL_ACCESS_TOKEN=...` v
+     `~/.config/environment.d/github-mcp.conf`, nato ponovna prijava.
+3. V korenu repozitorija zaženi `claude` ali mapo odpri v aplikaciji. Claude Code sam prebere navodila, skille,
+   nastavitve in strežnik MCP. V seji `/mcp` pokaže, ali je strežnik `github` povezan.
+4. Za lokalni zagon aplikacije in testov morajo biti nameščeni JDK 25+, Node 24+, Docker in `jq` (uporabljajo ga hooki).
+
+Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-servis/tasks.md`“,
+„Dodaj stran za …“ (agent uporabi skill `nova-stran`) ali neposredno `/nova-api-tocka`.
+
+### Datoteke agenta
+
+| Datoteka | Namen |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Navodila za agenta: ukazi za lint, teste in zagon, struktura, kdaj prebrati katero dokumentacijo, konvencije, pravila pred oddajo, datoteke, ki jih brez potrditve ne sme spreminjati, varovala in MCP. |
+| [`CLAUDE.md`](CLAUDE.md) | Vsebuje samo `@AGENTS.md`, da Claude Code naloži skupna navodila. |
+| [`.claude/skills/nova-api-tocka/`](.claude/skills/nova-api-tocka/SKILL.md) | Skill za nov endpoint v backendu: DTO, servis, kontroler, pravice in predlogi za enotski in API test. |
+| [`.claude/skills/nova-stran/`](.claude/skills/nova-stran/SKILL.md) | Skill za novo stran v frontendu: komponenta, pot, meni, servis in predloga za test strani. |
+| [`.claude/skills/nov-adr/`](.claude/skills/nov-adr/SKILL.md) | Skill za nov arhitekturni zapis odločitve s skripto, ki ustvari naslednjo številko ADR iz predloge. |
+| [`.claude/settings.json`](.claude/settings.json) | Dovoljenja: `deny` (branje `.env` in zasebnih ključev, `rm -rf`, `sudo`, `git push --force`, združevanje PR-jev prek MCP), `ask` (zaščitene datoteke, `git push`, ustvarjanje PR-jev), `allow` (lint, testi, gradnja). Prijava hookov in odobritev strežnika MCP. |
+| [`.claude/hooks/formatiraj-in-preveri.sh`](.claude/hooks/formatiraj-in-preveri.sh) | Hook po vsakem urejanju datoteke: Prettier in ESLint za frontend, Checkstyle za backend. Napake vrne agentu, da jih takoj popravi. |
+| [`.claude/hooks/varuh-ukazov.sh`](.claude/hooks/varuh-ukazov.sh) | Hook pred vsakim ukazom v lupini: blokira različice nevarnih ukazov in branje skrivnosti, ki jih pravila `deny` ne ujamejo. |
+| [`.mcp.json`](.mcp.json) | Oddaljeni strežnik GitHub MCP (repozitorij, PR-ji, Actions, issue-ji). Žeton se vstavi iz okoljske spremenljivke. |
+| [`docs/specs/`](docs/specs/) | Specifikacijski tok za vsako funkcionalnost: `spec.md` (zahteve in sprejemni kriteriji), `plan.md` (tehnični načrt), `tasks.md` (naloge in dnevnik posegov). |
+
+### Specifikacijski tok
+
+1. **Specifikacija**: zahteve in sprejemni kriteriji v `docs/specs/NNN-<ime>/spec.md`, ki jih potrdi razvijalec.
+2. **Načrt**: agent napiše `plan.md`, razvijalec ga pregleda in po potrebi popravi.
+3. **Naloge**: agent načrt razdeli na naloge v `tasks.md`, vsako s kriterijem končanosti.
+4. **Implementacija**: agent izvede naloge s testi in pred oddajo sam požene lint in teste.
+5. **Pull request**: v `main`, cevovod mora biti zelen, razvijalec PR ročno pregleda. Opis PR-ja navaja
+   orodje in model, število popravkov in ročnih posegov ter spremembe v `AGENTS.md` ali skillih.
+
 ## Dokumentacija
 
 - [01 Zasnova rešitve](docs/01-zasnova-resitve.md)
@@ -61,3 +106,4 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 - [05 Wireframes](docs/05-wireframes.md)
 - [07 Pregled projekta](docs/07-pregled-projekta.md)
 - [Arhitekturne odločitve (ADR)](docs/adr/)
+- [Specifikacije funkcionalnosti](docs/specs/)

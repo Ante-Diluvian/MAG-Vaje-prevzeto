@@ -58,7 +58,7 @@ ko“ preverjen. Backend (T1–T3) in frontend (T4–T7) sta neodvisna; frontend
   - Če je bil med delom potreben poseg uporabnika, se pravilo, ki bi ga preprečilo, doda v
     `AGENTS.md` ali ustrezen skill (po potrditvi) in zapiše v dnevnik spodaj.
 
-- [ ] **T10 Pull request**
+- [x] **T10 Pull request**
   - Uporabnik commita in pusha vejo `feature/001-opomnik-za-servis`.
   - Agent prek GitHub MCP odpre PR v `main` z opisom: orodje in model, število popravkov in ročnih
     posegov, spremembe v `AGENTS.md` in skillih, kako sta bila uporabljena skilla, rezultat T8.
