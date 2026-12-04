@@ -19,6 +19,7 @@ Backend teče na brezplačni instanci Render, ki po 15 minutah brez prometa zasp
 | `backend/delavnica-api` | Spring Boot REST API (JWT, Swagger) |
 | `db` | Dockerfile za CockroachDB |
 | `docker-compose.yml` | zažene bazo in backend |
+| `mcp-server` | MCP strežnik, prek katerega agent uporablja API aplikacije ([README](mcp-server/README.md)) |
 | `docs` | zasnova (01–04), uporabniške zgodbe in wireframes (05), arhitekturne odločitve (`adr/`), specifikacije (`specs/`) |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json` | nastavitve za agentno programiranje (glej spodaj) |
 
@@ -84,7 +85,8 @@ Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-s
 | [`.claude/settings.json`](.claude/settings.json) | Dovoljenja: `deny` (branje `.env` in zasebnih ključev, `rm -rf`, `sudo`, `git push --force`, združevanje PR-jev prek MCP), `ask` (zaščitene datoteke, `git push`, ustvarjanje PR-jev), `allow` (lint, testi, gradnja). Prijava hookov in odobritev strežnika MCP. |
 | [`.claude/hooks/formatiraj-in-preveri.sh`](.claude/hooks/formatiraj-in-preveri.sh) | Hook po vsakem urejanju datoteke: Prettier in ESLint za frontend, Checkstyle za backend. Napake vrne agentu, da jih takoj popravi. |
 | [`.claude/hooks/varuh-ukazov.sh`](.claude/hooks/varuh-ukazov.sh) | Hook pred vsakim ukazom v lupini: blokira različice nevarnih ukazov in branje skrivnosti, ki jih pravila `deny` ne ujamejo. |
-| [`.mcp.json`](.mcp.json) | Oddaljeni strežnik GitHub MCP (repozitorij, PR-ji, Actions, issue-ji). Žeton se vstavi iz okoljske spremenljivke. |
+| [`.mcp.json`](.mcp.json) | Strežnika MCP: oddaljeni GitHub MCP (repozitorij, PR-ji, Actions, issue-ji; žeton iz okoljske spremenljivke) in lokalni `delavnica`. |
+| [`mcp-server/`](mcp-server/README.md) | Lastni strežnik MCP `delavnica` (TypeScript, stdio): 7 orodij za branje in pisanje nad API-jem aplikacije in vir s podatkovnim modelom. Prijavi se z ločenim računom agenta iz okoljskih spremenljivk. |
 | [`docs/specs/`](docs/specs/) | Specifikacijski tok za vsako funkcionalnost: `spec.md` (zahteve in sprejemni kriteriji), `plan.md` (tehnični načrt), `tasks.md` (naloge in dnevnik posegov). |
 
 ### Specifikacijski tok

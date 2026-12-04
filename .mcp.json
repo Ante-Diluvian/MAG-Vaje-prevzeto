@@ -7,6 +7,11 @@
         "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}",
         "X-MCP-Toolsets": "context,repos,pull_requests,actions,issues"
       }
+    },
+    "delavnica": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["--env-file-if-exists=mcp-server/.env", "mcp-server/src/index.ts"]
     }
   }
 }
