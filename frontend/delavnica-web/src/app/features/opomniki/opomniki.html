@@ -1,0 +1,40 @@
+<app-page-header naslov="Opomnik za servis" />
+<p>Vozila brez naloga v zadnjih 12 mesecih</p>
+
+<div class="panel">
+  <table>
+    <tr>
+      <th>Registrska</th>
+      <th>Vozilo</th>
+      <th>Lastnik</th>
+      <th>Kontakt</th>
+      <th>Zadnji nalog</th>
+    </tr>
+    @for (opomnik of opomniki.value(); track opomnik.voziloId) {
+      <tr>
+        <td>
+          <span class="plate">{{ opomnik.registrska }}</span>
+        </td>
+        <td>{{ opomnik.znamka }} {{ opomnik.model }}</td>
+        <td>{{ opomnik.lastnik }}</td>
+        <td>
+          {{ opomnik.email }}
+          @if (opomnik.telefon) {
+            <br />{{ opomnik.telefon }}
+          }
+        </td>
+        <td>
+          @if (opomnik.zadnjiNalog) {
+            {{ opomnik.zadnjiNalog | date: 'd. M. yyyy' }}
+          } @else {
+            Ni naloga
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td class="empty" colspan="5">Vsa vozila so imela nalog v zadnjih 12 mesecih.</td>
+      </tr>
+    }
+  </table>
+</div>

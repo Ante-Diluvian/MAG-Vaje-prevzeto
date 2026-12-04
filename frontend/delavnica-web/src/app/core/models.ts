@@ -19,6 +19,18 @@ export interface Vozilo {
   registrska: string;
 }
 
+// Vozilo brez naloga v zadnjih 12 mesecih (UZ-19). zadnjiNalog je datum ISO ali null.
+export interface Opomnik {
+  voziloId: string;
+  registrska: string;
+  znamka: string;
+  model: string;
+  lastnik: string | null;
+  email: string | null;
+  telefon: string | null;
+  zadnjiNalog: string | null;
+}
+
 export interface PredlogNarocila {
   del: RezervniDel;
   manjka: number;
