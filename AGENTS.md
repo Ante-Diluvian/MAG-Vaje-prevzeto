@@ -29,6 +29,14 @@ npm run build                         # gradnja v dist/delavnica-web/browser
 npx prettier --write <datoteke>       # formatiranje
 ```
 
+E2E testi (`e2e`, Playwright, [README](e2e/README.md)); aplikacija mora teči, backend in frontend:
+
+```bash
+npm ci && npx playwright install chromium   # namestitev (brskalnik enkrat)
+npm test                              # 5 tokov v brskalniku; E2E_URL, E2E_API_URL za druga vrata
+npm run lint                          # tsc in Prettier
+```
+
 Swagger: http://localhost:8080/swagger-ui/index.html. Testni račun ob prvem zagonu: `vodja@delavnica.si`
 (geslo iz `ZACETNI_VODJA_GESLO`, lokalno privzeto `vodja123`).
 
@@ -49,6 +57,7 @@ frontend/delavnica-web/src/app/
   features/     strani, ena mapa na stran (nalogi, vozila, deli, racuni, uporabniki, porocilo, prijava)
   shared/       skupne komponente (obrazec-dialog, page-header, status-badge) in pipe
 frontend/delavnica-web/src/testing/   pomožne funkcije za teste (testniZeton)
+e2e/testi/      E2E testi (Playwright), en tok na datoteko; pomocniki.ts: priprava podatkov prek API-ja
 docs/           zasnova, podatkovni model, user stories, wireframes, ADR, specifikacije
 deploy/, docker-compose.yml, db/, .github/workflows/   namestitev in CI/CD
 ```
@@ -93,11 +102,18 @@ Frontend:
 - Prettier (širina 100, enojni narekovaji, 2 presledka), selektorji s predpono `app`.
 - Testi: Vitest, `*.spec.ts` ob datoteki, TestBed in `HttpTestingController`, žeton prek `testniZeton()`.
 
+E2E (`e2e/`):
+- En uporabniški tok na test v `testi/NN-<tok>.spec.ts`; ime testa opiše tok in končni rezultat.
+- Korake, ki jih test preverja, izvedi v brskalniku; ostale podatke pripravi prek `Api` v `pomocniki.ts`
+  z enolično `oznaka()`, da so testi neodvisni od obstoječih podatkov.
+- Elemente išči po vlogi in oznaki (`getByRole`, `getByLabel`), ne po razredih CSS.
+
 ## Pred oddajo spremembe
 
 1. Za vsak del, ki si ga spremenil, poženi lint in teste z zgornjimi ukazi (backend:
    `./mvnw -B checkstyle:check test`; frontend: `npm run lint && npm run test:ci`). Če nisi prepričan,
-   poženi oboje.
+   poženi oboje. Če sprememba vpliva na stran ali tok iz `e2e/README.md`, poženi še E2E teste (`e2e`:
+   `npm run lint && npm test`) in jih po potrebi posodobi.
 2. Nova logika ima teste. Obstoječih testov ne briši in ne oslabi, da bi prešli.
 3. V povzetku navedi, katere ukaze si pognal in ali so uspeli. Ne trdi, da deluje, če nisi preveril.
 
