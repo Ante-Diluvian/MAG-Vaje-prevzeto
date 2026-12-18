@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
 
-# Cevovod samo bere repozitorij.
+# Cevovod samo bere repozitorij. Job E2E sme poleg tega pisati komentarje k pull requestu.
 permissions:
   contents: read
 
@@ -22,6 +22,7 @@ env:
   NODE_VERSION: '24'
   BACKEND_DIR: backend/delavnica-api
   FRONTEND_DIR: frontend/delavnica-web
+  E2E_DIR: e2e
 
 jobs:
   # 2.2 Slog in kakovost kode: Checkstyle (backend) in ESLint (frontend). Ob napaki job pade.
@@ -170,6 +171,137 @@ jobs:
           name: frontend-pokritost
           path: ${{ env.FRONTEND_DIR }}/coverage
           if-no-files-found: warn
+
+  # E2E
+  e2e:
+    name: E2E
+    needs: build
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # komentar z rezultati
+    env:
+      E2E_URL: http://localhost:4200
+      E2E_API_URL: http://localhost:8080
+      # geslo začetnega vodje v začasni bazi tega joba, ni skrivnost
+      E2E_VODJA_GESLO: e2e-vodja-geslo
+    steps:
+      - name: Prevzem kode
+        uses: actions/checkout@v7
+
+      # ista baza kot lokalno (docker-compose.yml); počakamo, da obstaja baza delavnica
+      - name: Baza - zaženi CockroachDB
+        env:
+          DB_NAME: delavnica
+        run: |
+          docker compose up -d --build db
+          for _ in $(seq 30); do
+            if docker compose exec -T db cockroach sql --insecure -e 'SHOW DATABASES' | grep -qw delavnica; then
+              echo "Baza je pripravljena."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Baza delavnica ni pripravljena."
+          docker compose logs db
+          exit 1
+
+      - name: Prenesi backend jar
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: artefakti/backend
+
+      - name: Prenesi frontend dist
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: artefakti/frontend
+
+      - name: Namesti Javo
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # privzeta povezava v application.yml kaže na localhost:26257/delavnica, CORS dovoli :4200
+      - name: Backend - zaženi
+        env:
+          ZACETNI_VODJA_GESLO: ${{ env.E2E_VODJA_GESLO }}
+        run: |
+          nohup java -jar artefakti/backend/*.jar > backend.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
+            -o /dev/null "$E2E_API_URL/v3/api-docs"
+          echo "Backend teče: $E2E_API_URL"
+
+      - name: Namesti Node.js (predpomnilnik npm)
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.E2E_DIR }}/package-lock.json
+
+      - name: E2E - namesti odvisnosti in brskalnik
+        working-directory: ${{ env.E2E_DIR }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: E2E - preveri kodo testov (tsc, Prettier)
+        working-directory: ${{ env.E2E_DIR }}
+        run: npm run lint
+
+      # Frontend kot ob namestitvi: URL backenda v env.js. serve -s vrne index.html za vse poti
+      # aplikacije, zato deluje tudi osvežitev strani (npr. /zahtevki).
+      - name: Frontend - zaženi
+        working-directory: ${{ env.E2E_DIR }}
+        run: |
+          printf "window.env = { apiUrl: '%s' };\n" "$E2E_API_URL" > ../artefakti/frontend/env.js
+          nohup npx serve -s ../artefakti/frontend -l 4200 --no-clipboard > ../frontend.log 2>&1 &
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors \
+            -o /dev/null "$E2E_URL/zahtevki"
+          echo "Frontend teče: $E2E_URL"
+
+      - name: E2E - testi (Playwright)
+        working-directory: ${{ env.E2E_DIR }}
+        run: npx playwright test
+
+      # ena mapa na padel test (ime mape je ime testa), v njej video.webm
+      - name: E2E - shrani videoposnetke padlih testov
+        id: posnetki
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-posnetki
+          path: ${{ env.E2E_DIR }}/rezultati/**/*.webm
+          if-no-files-found: warn
+
+      - name: E2E - shrani poročilo (HTML)
+        id: porocilo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-porocilo
+          path: ${{ env.E2E_DIR }}/porocilo
+          if-no-files-found: warn
+
+      - name: Dnevnik backenda
+        if: ${{ failure() }}
+        run: tail -n 100 backend.log || true
+
+      - name: Komentar z rezultati k PR
+        if: ${{ !cancelled() }}
+        working-directory: ${{ env.E2E_DIR }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          POSNETKI_URL: ${{ steps.posnetki.outputs.artifact-url }}
+          POROCILO_URL: ${{ steps.porocilo.outputs.artifact-url }}
+          ZAGON_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node komentar.ts > komentar.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file komentar.md
 
   # 2.5 Namestitev: samo ob pushu na main in samo, če so lint, build in test uspeli.
   # Uporabi artefakta iz joba build, aplikacije ne gradi ponovno.
