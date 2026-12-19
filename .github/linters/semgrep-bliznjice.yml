@@ -1,0 +1,93 @@
+rules:
+  - id: prazen-catch-java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Prazen catch brez razlage skrije napako. Izjemo obravnavaj, zapiši v dnevnik ali jo posreduj
+      naprej (npr. ResponseStatusException), ali v komentarju razloži, zakaj je prezrta.
+    patterns:
+      - pattern: |
+          try { ... } catch ($T $E) {}
+      - pattern-not-regex: catch\s*\([^)]*\)\s*\{\s*(//|/\*)
+
+  - id: prazen-catch-ts
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Prazen catch brez razlage skrije napako. Izjemo obravnavaj, pokaži uporabniku ali jo posreduj
+      naprej, ali v komentarju razloži, zakaj je prezrta.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              try { ... } catch ($E) {}
+          - pattern: |
+              try { ... } catch {}
+          - pattern: $P.catch(() => {})
+          - pattern: $P.catch(($E) => {})
+      - pattern-not-regex: (catch\s*(\([^)]*\))?\s*\{|=>\s*\{)\s*(//|/\*)
+
+  - id: nedokoncana-implementacija-java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Nedokončana implementacija. Funkcionalnost dokončaj ali je ne dodaj, namesto da vrže izjemo.
+    pattern-either:
+      - pattern: throw new UnsupportedOperationException(...);
+      - patterns:
+          - pattern: throw new $EXC("$SPOROCILO", ...);
+          - metavariable-regex:
+              metavariable: $SPOROCILO
+              regex: (?i).*(not (yet )?implemented|todo|fixme|ni (še )?implementiran|ni dokončan).*
+
+  - id: nedokoncana-implementacija-ts
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Nedokončana implementacija. Funkcionalnost dokončaj ali je ne dodaj, namesto da vrže napako.
+    patterns:
+      - pattern: throw new $EXC("$SPOROCILO", ...);
+      - metavariable-regex:
+          metavariable: $SPOROCILO
+          regex: (?i).*(not (yet )?implemented|todo|fixme|ni (še )?implementiran|ni dokončan).*
+
+  - id: izkljucen-test-ts
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Test je preskočen ali osamljen (only/skip). Tak test ne teče ali utiša ostale; popravi test,
+      namesto da ga izključiš.
+    pattern-either:
+      - patterns:
+          - pattern: $OBJ.$NACIN(...)
+          - metavariable-regex:
+              metavariable: $OBJ
+              regex: ^(test|it|describe|test\.describe)$
+          - metavariable-regex:
+              metavariable: $NACIN
+              regex: ^(only|skip|fixme)$
+      - patterns:
+          - pattern: $FN(...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^(xit|xtest|xdescribe|fit|fdescribe)$
+
+  - id: izkljucen-test-java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Test je izključen (@Disabled ali @Ignore). Popravi test, namesto da ga izključiš.
+    pattern-regex: '^\s*@(org\.junit\.jupiter\.api\.)?(Disabled|Ignore)\b'
+
+  - id: utisano-preverjanje-ts
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Preverjanje linterja ali prevajalnika je utišano. Popravi kodo, namesto da izklopiš pravilo.
+    pattern-regex: (eslint-disable|@ts-ignore|@ts-nocheck)
+
+  - id: utisano-preverjanje-java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Preverjanje prevajalnika ali linterja je utišano. Popravi kodo, namesto da izklopiš pravilo.
+    pattern-regex: (@SuppressWarnings|NOPMD|CHECKSTYLE:OFF)

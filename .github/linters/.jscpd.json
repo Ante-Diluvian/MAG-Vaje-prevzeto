@@ -1,0 +1,31 @@
+{
+  "threshold": 5,
+  "minLines": 5,
+  "minTokens": 50,
+  "gitignore": true,
+  "reporters": ["console", "html", "markdown"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/target/**",
+    "**/.angular/**",
+    "**/coverage/**",
+    "**/porocilo/**",
+    "**/rezultati/**",
+    "**/megalinter-reports/**",
+    "**/package-lock.json",
+    "**/mvnw",
+    "**/mvnw.cmd",
+    "**/.mvn/**",
+    "**/.git/**",
+    "**/*.json",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.md",
+    "**/*.html",
+    "**/*.xml",
+    "**/*.svg",
+    "**/*.png",
+    "**/*.jpg"
+  ]
+}

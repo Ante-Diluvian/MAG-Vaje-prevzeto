@@ -1,0 +1,48 @@
+ENABLE_LINTERS:
+  - TYPESCRIPT_ES # frontend, e2e, mcp-server (.github/linters/eslint.config.js)
+  - JAVA_PMD # backend (.github/linters/java-pmd-ruleset.xml)
+  # Podvojena koda
+  - COPYPASTE_JSCPD
+  # Varnost kode (Java, TypeScript, JWT, OWASP Top 10, skrivnosti) in bližnjice agentov
+  # (.github/linters/semgrep-bliznjice.yml)
+  - REPOSITORY_SEMGREP
+  # Znane ranljivosti v odvisnostih
+  - REPOSITORY_TRIVY
+
+# Samo datoteke, spremenjene glede na main
+VALIDATE_ALL_CODEBASE: false
+
+# Odvisnosti, rezultati gradnje in poročila
+ADDITIONAL_EXCLUDED_DIRECTORIES:
+  - dist
+  - target
+  - .angular
+  - coverage
+  - porocilo
+  - rezultati
+  - megalinter-reports
+
+REPOSITORY_SEMGREP_CLI_LINT_MODE: list_of_files
+REPOSITORY_SEMGREP_FILE_EXTENSIONS: ['.java', '.ts', '.js']
+REPOSITORY_SEMGREP_RULESETS:
+  - p/java
+  - p/typescript
+  - p/jwt
+  - p/owasp-top-ten
+  - p/secrets
+  - .github/linters/semgrep-bliznjice.yml
+
+# Samo ranljivosti (brez misconfig) z resnostjo HIGH ali CRITICAL, za katere obstaja popravek
+REPOSITORY_TRIVY_COMMAND_REMOVE_ARGUMENTS:
+  - --scanners
+  - vuln,misconfig
+REPOSITORY_TRIVY_ARGUMENTS:
+  - --scanners
+  - vuln
+  - --severity
+  - HIGH,CRITICAL
+  - --ignore-unfixed
+
+APPLY_FIXES: none
+SHOW_ELAPSED_TIME: true
+FILEIO_REPORTER: false
