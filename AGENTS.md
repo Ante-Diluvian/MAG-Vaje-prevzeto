@@ -84,6 +84,8 @@ deploy/, docker-compose.yml, db/, .github/workflows/   namestitev in CI/CD
   odločitev = nov ADR po `docs/adr/adr-template.md` z naslednjo številko.
 - `docs/04-arhitektura-in-tehnoloski-sklad.md`, `docs/07-pregled-projekta.md`: pregled arhitekture
   in tega, kaj je že implementirano.
+- Po združitvi pull requesta v `main` ali pred odprtjem PR-ja: skill `pregled-skladnosti` primerja spremembe
+  s specifikacijo, zgodbami, podatkovnim modelom in ADR-ji (samo branje, povzetek v klepetu).
 
 ## Konvencije
 

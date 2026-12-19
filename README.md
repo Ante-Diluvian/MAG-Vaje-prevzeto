@@ -78,7 +78,8 @@ Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/
 4. Za lokalni zagon aplikacije in testov morajo biti nameščeni JDK 25+, Node 24+, Docker in `jq` (uporabljajo ga hooki).
 
 Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-servis/tasks.md`“,
-„Dodaj stran za …“ (agent uporabi skill `nova-stran`) ali neposredno `/nova-api-tocka`.
+„Dodaj stran za …“ (agent uporabi skill `nova-stran`) ali neposredno `/nova-api-tocka`. Po združitvi
+pull requesta v `main`: „Preveri skladnost PR #6 s specifikacijo in ADR-ji“ ali `/pregled-skladnosti`.
 
 ### Datoteke agenta
 
@@ -89,6 +90,7 @@ Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-s
 | [`.claude/skills/nova-api-tocka/`](.claude/skills/nova-api-tocka/SKILL.md) | Skill za nov endpoint v backendu: DTO, servis, kontroler, pravice in predlogi za enotski in API test. |
 | [`.claude/skills/nova-stran/`](.claude/skills/nova-stran/SKILL.md) | Skill za novo stran v frontendu: komponenta, pot, meni, servis in predloga za test strani. |
 | [`.claude/skills/nov-adr/`](.claude/skills/nov-adr/SKILL.md) | Skill za nov arhitekturni zapis odločitve s skripto, ki ustvari naslednjo številko ADR iz predloge. |
+| [`.claude/skills/pregled-skladnosti/`](.claude/skills/pregled-skladnosti/SKILL.md) | Skill za pregled sprememb iz pull requesta glede na specifikacije, uporabniške zgodbe, podatkovni model in ADR-je: povzetek z mestom v kodi, zahtevo in predlaganim popravkom za vsako odstopanje ter označenimi nejasnostmi v dokumentaciji. |
 | [`.claude/settings.json`](.claude/settings.json) | Dovoljenja: `deny` (branje `.env` in zasebnih ključev, `rm -rf`, `sudo`, `git push --force`, združevanje PR-jev prek MCP), `ask` (zaščitene datoteke, `git push`, ustvarjanje PR-jev), `allow` (lint, testi, gradnja). Prijava hookov in odobritev strežnika MCP. |
 | [`.claude/hooks/formatiraj-in-preveri.sh`](.claude/hooks/formatiraj-in-preveri.sh) | Hook po vsakem urejanju datoteke: Prettier in ESLint za frontend, Checkstyle za backend. Napake vrne agentu, da jih takoj popravi. |
 | [`.claude/hooks/varuh-ukazov.sh`](.claude/hooks/varuh-ukazov.sh) | Hook pred vsakim ukazom v lupini: blokira različice nevarnih ukazov in branje skrivnosti, ki jih pravila `deny` ne ujamejo. |
