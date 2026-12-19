@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
 
-# Cevovod samo bere repozitorij. Job E2E sme poleg tega pisati komentarje k pull requestu.
+# Cevovod samo bere repozitorij. Joba E2E in MegaLinter smeta poleg tega pisati komentarje k pull requestu.
 permissions:
   contents: read
 
@@ -302,6 +302,52 @@ jobs:
         run: |
           node komentar.ts > komentar.md
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file komentar.md
+
+  # Analiza kode z MegaLinterjem
+  megalinter:
+    name: MegaLinter
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # komentar z rezultati
+    steps:
+      # celotna zgodovina, da MegaLinter primerja spremembe z main
+      - name: Prevzem kode
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Namesti Javo (predpomnilnik ~/.m2)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: ${{ env.BACKEND_DIR }}/pom.xml
+
+      - name: Backend - prenesi odvisnosti za Trivy
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: |
+          ./mvnw -B -q dependency:resolve
+          mkdir -p "$RUNNER_TEMP/_github_home/.m2"
+          cp -r ~/.m2/repository "$RUNNER_TEMP/_github_home/.m2/"
+
+      - name: MegaLinter
+        uses: oxsecurity/megalinter/flavors/cupcake@v10.2.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Shrani poročila MegaLinterja
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: megalinter-porocila
+          include-hidden-files: true
+          path: |
+            megalinter-reports
+            mega-linter.log
+          if-no-files-found: warn
 
   # 2.5 Namestitev: samo ob pushu na main in samo, če so lint, build in test uspeli.
   # Uporabi artefakta iz joba build, aplikacije ne gradi ponovno.
