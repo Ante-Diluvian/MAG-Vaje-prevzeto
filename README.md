@@ -51,9 +51,10 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 | `build` | Zgradi backend jar in frontend `dist` (odvisnosti Maven in npm so predpomnjene) ter ju shrani kot artefakta. |
 | `test` | Zažene teste backenda (JUnit, baza H2) in frontenda (Vitest) ter shrani poročili o pokritosti kot artefakta. |
 | `e2e` | Samo ob pull requestu v `main`, ko uspe `build`. Zgrajeno aplikacijo zažene z bazo CockroachDB in v brskalniku (Playwright) preveri 5 glavnih uporabniških tokov ([e2e](e2e/README.md)). Če test pade, pade job; videoposnetki padlih testov se naložijo kot artefakt `e2e-posnetki`. Rezultati s povezavami do posnetkov in poročila HTML se objavijo kot komentar k pull requestu. |
+| `megalinter` | Samo ob pull requestu v `main`. [MegaLinter](https://megalinter.io) ([`.mega-linter.yml`](.mega-linter.yml), pravila v [`.github/linters/`](.github/linters/)) pregleda spremenjene datoteke: kakovost kode (ESLint za TypeScript, PMD za Javo: nedosegljiva koda, obravnava izjem, neuporabljena koda, kompleksnost), bližnjice agentov in varnost (Semgrep: prazen `catch`, nedokončana implementacija, preskočeni testi, utišana pravila; pravila za Javo, TypeScript, JWT, OWASP Top 10 in skrivnosti), podvojeno kodo v celem projektu (jscpd, prag 5 %) in znane ranljivosti odvisnosti frontenda in backenda (Trivy, HIGH in CRITICAL). Če katero preverjanje najde napako, job pade. Rezultate objavi kot komentar k pull requestu, poročila shrani kot artefakt `megalinter-porocila`. |
 | `deploy` | Samo ob pushu na `main`, ko uspejo `lint`, `build` in `test`. Iz artefaktov namesti backend na Render (slika prek GHCR) in frontend na Cloudflare Pages, nato preveri, da sta dosegljiva. |
 
-`build` in `test` tečeta vzporedno, ko uspe `lint`, `e2e` pa po `build` vzporedno s `test`. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
+`build` in `test` tečeta vzporedno, ko uspe `lint`, `e2e` pa po `build` vzporedno s `test`. `megalinter` teče od začetka vzporedno z ostalimi. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
 
 ## Agentno programiranje
 

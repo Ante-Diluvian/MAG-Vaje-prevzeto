@@ -37,6 +37,15 @@ npm test                              # 5 tokov v brskalniku; E2E_URL, E2E_API_U
 npm run lint                          # tsc in Prettier
 ```
 
+Analiza kode (MegaLinter, `.mega-linter.yml`, iz korena repozitorija; slika ima ~11 GB, prvič se prenese):
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$HOME/.m2:/tmp/.m2:ro" -v "$PWD:/tmp/lint" \
+  ghcr.io/oxsecurity/megalinter-cupcake:v10.2.0   # spremembe glede na main; vse: -e VALIDATE_ALL_CODEBASE=true
+```
+
+Poročila so v `megalinter-reports/`. Trivy potrebuje odvisnosti backenda v `~/.m2` (enkrat `./mvnw dependency:resolve`).
+
 Swagger: http://localhost:8080/swagger-ui/index.html. Testni račun ob prvem zagonu: `vodja@delavnica.si`
 (geslo iz `ZACETNI_VODJA_GESLO`, lokalno privzeto `vodja123`).
 
@@ -60,6 +69,7 @@ frontend/delavnica-web/src/testing/   pomožne funkcije za teste (testniZeton)
 e2e/testi/      E2E testi (Playwright), en tok na datoteko; pomocniki.ts: priprava podatkov prek API-ja
 docs/           zasnova, podatkovni model, user stories, wireframes, ADR, specifikacije
 deploy/, docker-compose.yml, db/, .github/workflows/   namestitev in CI/CD
+.mega-linter.yml, .github/linters/   MegaLinter in pravila linterjev (ESLint, PMD, jscpd, Semgrep)
 ```
 
 ## Dokumentacija: kdaj jo prebrati
@@ -107,6 +117,12 @@ E2E (`e2e/`):
 - Korake, ki jih test preverja, izvedi v brskalniku; ostale podatke pripravi prek `Api` v `pomocniki.ts`
   z enolično `oznaka()`, da so testi neodvisni od obstoječih podatkov.
 - Elemente išči po vlogi in oznaki (`getByRole`, `getByLabel`), ne po razredih CSS.
+
+Analiza kode (MegaLinter ob vsakem PR v `main`, pravila v `.github/linters/`):
+- Brez bližnjic, ki jih Semgrep zavrne (`semgrep-bliznjice.yml`): prazen `catch` brez komentarja z razlogom,
+  `UnsupportedOperationException` ali izjema „not implemented“/„TODO“, `test.only`/`test.skip`/`xit`/`@Disabled`,
+  utišana pravila (`eslint-disable`, `@ts-ignore`, `@SuppressWarnings`, `NOPMD`, `CHECKSTYLE:OFF`).
+- Najdbo popravi v kodi; pravil v `.github/linters/` in `.mega-linter.yml` ne spreminjaj brez potrditve.
 
 ## Pred oddajo spremembe
 
