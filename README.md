@@ -56,6 +56,10 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 
 `build` in `test` tečeta vzporedno, ko uspe `lint`, `e2e` pa po `build` vzporedno s `test`. `megalinter` teče od začetka vzporedno z ostalimi. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
 
+### Pregled konfiguracije agenta
+
+Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-scan.yml) teče ob pull requestu v `main` samo, ko se spremenijo skilli (`SKILL.md`, `.claude/skills/`) ali konfiguracija MCP (`.mcp.json`, `.github/mcp.json`). [Snyk Agent Scan](https://github.com/snyk/agent-scan) pregleda te datoteke (prompt injection, nevarni prenosi, zlonamerne skripte in podobno). Strežniki MCP se pri tem ne zaženejo in niso kontaktirani. Rezultat se objavi kot komentar k pull requestu, job pade pri tveganju High ali Critical ali napaki pregleda. Potrebuje GitHub Secret `SNYK_TOKEN` (žeton računa Snyk).
+
 ## Agentno programiranje
 
 Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.

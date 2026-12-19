@@ -124,6 +124,11 @@ Analiza kode (MegaLinter ob vsakem PR v `main`, pravila v `.github/linters/`):
   utišana pravila (`eslint-disable`, `@ts-ignore`, `@SuppressWarnings`, `NOPMD`, `CHECKSTYLE:OFF`).
 - Najdbo popravi v kodi; pravil v `.github/linters/` in `.mega-linter.yml` ne spreminjaj brez potrditve.
 
+Pregled konfiguracije agenta (`.github/workflows/agent-scan.yml`, Snyk Agent Scan):
+- Teče ob PR v `main`, ko se spremenijo skilli ali `.mcp.json`; strežnikov MCP ne zažene. Rezultat je komentar k PR.
+- Lokalno (potrebuje `SNYK_TOKEN` v okolju): `uvx snyk-agent-scan@0.7.4 scan .mcp.json .claude/skills < /dev/null`.
+  Brez `< /dev/null` vpraša za zagon vsakega strežnika MCP; ne dodajaj `--dangerously-run-mcp-servers`.
+
 ## Pred oddajo spremembe
 
 1. Za vsak del, ki si ga spremenil, poženi lint in teste z zgornjimi ukazi (backend:
