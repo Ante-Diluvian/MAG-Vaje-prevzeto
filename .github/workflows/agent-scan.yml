@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Namesti uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.2 # nima oznake samo z glavno različico (v10)
 
       - name: Snyk Agent Scan
         env:
