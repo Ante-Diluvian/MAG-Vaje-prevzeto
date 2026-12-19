@@ -1,0 +1,51 @@
+name: Pregled konfiguracije agenta
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/SKILL.md'
+      - '.claude/skills/**'
+      - '.mcp.json'
+      - '.github/mcp.json'
+      - '.github/workflows/agent-scan.yml'
+      - '.github/scripts/agent-scan-komentar.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent-scan:
+    name: Snyk Agent Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # komentar z rezultati
+    steps:
+      - name: Prevzem kode
+        uses: actions/checkout@v7
+
+      - name: Namesti uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Snyk Agent Scan
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          uvx snyk-agent-scan@0.7.4 scan --json .mcp.json .github/mcp.json .claude/skills \
+            < /dev/null > rezultat.json || true
+
+      # Komentar se objavi vedno, job pa pade, če skripta najde tveganje High ali Critical ali napako
+      - name: Komentar z rezultati k PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          ZAGON_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 .github/scripts/agent-scan-komentar.py rezultat.json > komentar.md && izid=0 || izid=$?
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file komentar.md
+          exit "$izid"
