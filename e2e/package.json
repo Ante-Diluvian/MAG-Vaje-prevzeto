@@ -1,0 +1,22 @@
+{
+  "name": "delavnica-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E testi Mehanične delavnice (Playwright): glavni uporabniški tokovi v brskalniku",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "lint": "tsc && prettier --check .",
+    "porocilo": "playwright show-report porocilo"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "serve": "^14.2.8",
+    "typescript": "^7.1.2"
+  }
+}

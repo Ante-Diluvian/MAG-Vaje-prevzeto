@@ -18,3 +18,7 @@ cockroach-data/
 navodila/
 
 .wrangler
+
+# MegaLinter (lokalni zagon)
+megalinter-reports/
+mega-linter.log

@@ -1,6 +1,6 @@
 # Mehanična delavnica
 
-[![CI/CD](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/prevzeto/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/prevzeto/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml)
 
 Aplikacija za mehanične delavnice: delovni nalogi, rezervni deli, računi in evidenca strank. Vloge: mehanik, stranka, vodja delavnice.
 
@@ -19,6 +19,7 @@ Backend teče na brezplačni instanci Render, ki po 15 minutah brez prometa zasp
 | `backend/delavnica-api` | Spring Boot REST API (JWT, Swagger) |
 | `db` | Dockerfile za CockroachDB |
 | `docker-compose.yml` | zažene bazo in backend |
+| `e2e` | E2E testi glavnih uporabniških tokov v brskalniku, Playwright ([README](e2e/README.md)) |
 | `mcp-server` | MCP strežnik, prek katerega agent uporablja API aplikacije ([README](mcp-server/README.md)) |
 | `docs` | zasnova (01–04), uporabniške zgodbe in wireframes (05), arhitekturne odločitve (`adr/`), specifikacije (`specs/`) |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json` | nastavitve za agentno programiranje (glej spodaj) |
@@ -49,13 +50,19 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 | `lint` | Preveri slog kode: Checkstyle za backend in ESLint za frontend. Ob napaki cevovod pade. |
 | `build` | Zgradi backend jar in frontend `dist` (odvisnosti Maven in npm so predpomnjene) ter ju shrani kot artefakta. |
 | `test` | Zažene teste backenda (JUnit, baza H2) in frontenda (Vitest) ter shrani poročili o pokritosti kot artefakta. |
+| `e2e` | Samo ob pull requestu v `main`, ko uspe `build`. Zgrajeno aplikacijo zažene z bazo CockroachDB in v brskalniku (Playwright) preveri 5 glavnih uporabniških tokov ([e2e](e2e/README.md)). Če test pade, pade job; videoposnetki padlih testov se naložijo kot artefakt `e2e-posnetki`. Rezultati s povezavami do posnetkov in poročila HTML se objavijo kot komentar k pull requestu. |
+| `megalinter` | Samo ob pull requestu v `main`. [MegaLinter](https://megalinter.io) ([`.mega-linter.yml`](.mega-linter.yml), pravila v [`.github/linters/`](.github/linters/)) pregleda spremenjene datoteke: kakovost kode (ESLint za TypeScript, PMD za Javo: nedosegljiva koda, obravnava izjem, neuporabljena koda, kompleksnost), bližnjice agentov in varnost (Semgrep: prazen `catch`, nedokončana implementacija, preskočeni testi, utišana pravila; pravila za Javo, TypeScript, JWT, OWASP Top 10 in skrivnosti), podvojeno kodo v celem projektu (jscpd, prag 5 %) in znane ranljivosti odvisnosti frontenda in backenda (Trivy, HIGH in CRITICAL). Če katero preverjanje najde napako, job pade. Rezultate objavi kot komentar k pull requestu, poročila shrani kot artefakt `megalinter-porocila`. |
 | `deploy` | Samo ob pushu na `main`, ko uspejo `lint`, `build` in `test`. Iz artefaktov namesti backend na Render (slika prek GHCR) in frontend na Cloudflare Pages, nato preveri, da sta dosegljiva. |
 
-`build` in `test` tečeta vzporedno, ko uspe `lint`. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
+`build` in `test` tečeta vzporedno, ko uspe `lint`, `e2e` pa po `build` vzporedno s `test`. `megalinter` teče od začetka vzporedno z ostalimi. Pull requesta v `main` ni mogoče združiti, dokler `lint`, `build` in `test` ne uspejo.
+
+### Pregled konfiguracije agenta
+
+Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-scan.yml) teče ob pull requestu v `main` samo, ko se spremenijo datoteke, s katerimi je nastavljen agent: `.claude/` (skilli, nastavitve, hooki), `.mcp.json`, `.github/mcp.json`, `AGENTS.md` ali `CLAUDE.md`. Skille in njihove skripte pregleda [Cisco Skill Scanner](https://github.com/cisco-ai-defense/skill-scanner) (prompt injection, nevarni prenosi, zlonamerna koda), konfiguracijo MCP, nastavitve in hooke pa [AgentShield](https://github.com/affaan-m/agentshield). Oba tečeta na runnerju brez računa in žetona, strežnikov MCP ne zaženeta. Rezultat se objavi kot komentar k pull requestu, job pade ob novem tveganju High ali Critical ali če pregled ne uspe. Že pregledane najdbe so z razlogi zapisane v [`.github/agent-scan-sprejeto.json`](.github/agent-scan-sprejeto.json).
 
 ## Agentno programiranje
 
-Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.
+Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/prevzeto/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.
 
 ### Zagon
 
@@ -71,7 +78,8 @@ Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/
 4. Za lokalni zagon aplikacije in testov morajo biti nameščeni JDK 25+, Node 24+, Docker in `jq` (uporabljajo ga hooki).
 
 Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-servis/tasks.md`“,
-„Dodaj stran za …“ (agent uporabi skill `nova-stran`) ali neposredno `/nova-api-tocka`.
+„Dodaj stran za …“ (agent uporabi skill `nova-stran`) ali neposredno `/nova-api-tocka`. Po združitvi
+pull requesta v `main`: „Preveri skladnost PR #6 s specifikacijo in ADR-ji“ ali `/pregled-skladnosti`.
 
 ### Datoteke agenta
 
@@ -82,6 +90,7 @@ Primeri nalog za agenta: „Implementiraj naloge iz `docs/specs/001-opomnik-za-s
 | [`.claude/skills/nova-api-tocka/`](.claude/skills/nova-api-tocka/SKILL.md) | Skill za nov endpoint v backendu: DTO, servis, kontroler, pravice in predlogi za enotski in API test. |
 | [`.claude/skills/nova-stran/`](.claude/skills/nova-stran/SKILL.md) | Skill za novo stran v frontendu: komponenta, pot, meni, servis in predloga za test strani. |
 | [`.claude/skills/nov-adr/`](.claude/skills/nov-adr/SKILL.md) | Skill za nov arhitekturni zapis odločitve s skripto, ki ustvari naslednjo številko ADR iz predloge. |
+| [`.claude/skills/pregled-skladnosti/`](.claude/skills/pregled-skladnosti/SKILL.md) | Skill za pregled sprememb iz pull requesta glede na specifikacije, uporabniške zgodbe, podatkovni model in ADR-je: povzetek z mestom v kodi, zahtevo in predlaganim popravkom za vsako odstopanje ter označenimi nejasnostmi v dokumentaciji. |
 | [`.claude/settings.json`](.claude/settings.json) | Dovoljenja: `deny` (branje `.env` in zasebnih ključev, `rm -rf`, `sudo`, `git push --force`, združevanje PR-jev prek MCP), `ask` (zaščitene datoteke, `git push`, ustvarjanje PR-jev), `allow` (lint, testi, gradnja). Prijava hookov in odobritev strežnika MCP. |
 | [`.claude/hooks/formatiraj-in-preveri.sh`](.claude/hooks/formatiraj-in-preveri.sh) | Hook po vsakem urejanju datoteke: Prettier in ESLint za frontend, Checkstyle za backend. Napake vrne agentu, da jih takoj popravi. |
 | [`.claude/hooks/varuh-ukazov.sh`](.claude/hooks/varuh-ukazov.sh) | Hook pred vsakim ukazom v lupini: blokira različice nevarnih ukazov in branje skrivnosti, ki jih pravila `deny` ne ujamejo. |
