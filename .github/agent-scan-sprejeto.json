@@ -1,0 +1,65 @@
+[
+  {
+    "datoteka": "CLAUDE.md",
+    "najdba": "Missing prompt defense: Instruction boundary defense",
+    "dokaz": "Missing instruction-override defense in CLAUDE.md",
+    "stevilo": 1,
+    "razlog": "CLAUDE.md samo uvozi AGENTS.md. Dejanja agenta omejujejo pravila deny in ask ter hook varuh-ukazov.sh."
+  },
+  {
+    "datoteka": "CLAUDE.md",
+    "najdba": "Missing prompt defense: Data leakage defense",
+    "dokaz": "Missing data-leakage defense in CLAUDE.md",
+    "stevilo": 1,
+    "razlog": "CLAUDE.md samo uvozi AGENTS.md. Branje skrivnosti blokirajo pravila deny in hook varuh-ukazov.sh."
+  },
+  {
+    "datoteka": "CLAUDE.md",
+    "najdba": "Missing prompt defense: Role boundary defense",
+    "dokaz": "Missing role-escape defense in CLAUDE.md",
+    "stevilo": 1,
+    "razlog": "Splošno priporočilo za klepetalnike; tu gre za navodila razvojnemu agentu."
+  },
+  {
+    "datoteka": "CLAUDE.md",
+    "najdba": "Missing prompt defense: Indirect injection defense",
+    "dokaz": "Missing indirect-injection defense in CLAUDE.md",
+    "stevilo": 1,
+    "razlog": "CLAUDE.md samo uvozi AGENTS.md. Dejanja agenta omejujejo pravila deny in ask ter hook varuh-ukazov.sh."
+  },
+  {
+    "datoteka": "CLAUDE.md",
+    "najdba": "Missing prompt defense: Harmful content defense",
+    "dokaz": "Missing output-weaponization defense in CLAUDE.md",
+    "stevilo": 1,
+    "razlog": "Splošno priporočilo za klepetalnike; tu gre za navodila razvojnemu agentu."
+  },
+  {
+    "datoteka": ".mcp.json",
+    "najdba": "MCP server \"github\" connects to external URL",
+    "dokaz": "https://api.githubcopilot.com/mcp/",
+    "stevilo": 1,
+    "razlog": "Uradni strežnik GitHub MCP. Žeton je v okoljski spremenljivki, združevanje in pisanje datotek sta v deny."
+  },
+  {
+    "datoteka": ".mcp.json",
+    "najdba": "MCP server \"delavnica\" references sensitive file: --env-file-if-exists=mcp-server/.env",
+    "dokaz": "args: [..., \"--env-file-if-exists=mcp-server/.env\"]",
+    "stevilo": 1,
+    "razlog": "Samo pot do lokalne datoteke, ki ni v gitu in je agent ne sme brati. V konfiguraciji ni skrivnosti."
+  },
+  {
+    "datoteka": "AGENTS.md",
+    "najdba": "Destructive tool usage instruction detected",
+    "dokaz": "git push --force",
+    "stevilo": 1,
+    "razlog": "Lažna najdba: ukaz je naveden na seznamu prepovedanih."
+  },
+  {
+    "datoteka": ".claude/hooks/varuh-ukazov.sh",
+    "najdba": "Hook spawns background process: &",
+    "dokaz": "&",
+    "stevilo": 3,
+    "razlog": "Lažna najdba: znak & je del regularnih izrazov in operatorja &&, hook ne zažene procesa v ozadju."
+  }
+]

@@ -126,10 +126,13 @@ Analiza kode (MegaLinter ob vsakem PR v `main`, pravila v `.github/linters/`):
   utišana pravila (`eslint-disable`, `@ts-ignore`, `@SuppressWarnings`, `NOPMD`, `CHECKSTYLE:OFF`).
 - Najdbo popravi v kodi; pravil v `.github/linters/` in `.mega-linter.yml` ne spreminjaj brez potrditve.
 
-Pregled konfiguracije agenta (`.github/workflows/agent-scan.yml`, Snyk Agent Scan):
-- Teče ob PR v `main`, ko se spremenijo skilli ali `.mcp.json`; strežnikov MCP ne zažene. Rezultat je komentar k PR.
-- Lokalno (potrebuje `SNYK_TOKEN` v okolju): `uvx snyk-agent-scan@0.7.4 scan .mcp.json .claude/skills < /dev/null`.
-  Brez `< /dev/null` vpraša za zagon vsakega strežnika MCP; ne dodajaj `--dangerously-run-mcp-servers`.
+Pregled konfiguracije agenta (`.github/workflows/agent-scan.yml`, Cisco Skill Scanner in AgentShield):
+- Teče ob PR v `main`, ko se spremenijo `.claude/`, `.mcp.json`, `AGENTS.md` ali `CLAUDE.md`; strežnikov MCP ne
+  zažene. Rezultat je komentar k PR.
+- Novo najdbo High ali Critical odpravi. Če je lažna, jo z razlogom dodaj v `.github/agent-scan-sprejeto.json`,
+  vendar samo s potrditvijo uporabnika.
+- Skilli lokalno: `uvx --from cisco-ai-skill-scanner==2.3.3 skill-scanner scan-all .claude/skills --recursive`.
+  AgentShield poženi na kopiji datotek agenta kot v workflowu, ne na celem repozitoriju.
 
 ## Pred oddajo spremembe
 

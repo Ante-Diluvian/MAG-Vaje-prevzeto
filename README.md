@@ -58,7 +58,7 @@ Cevovod [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) (GitHub Act
 
 ### Pregled konfiguracije agenta
 
-Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-scan.yml) teče ob pull requestu v `main` samo, ko se spremenijo skilli (`SKILL.md`, `.claude/skills/`) ali konfiguracija MCP (`.mcp.json`, `.github/mcp.json`). [Snyk Agent Scan](https://github.com/snyk/agent-scan) pregleda te datoteke (prompt injection, nevarni prenosi, zlonamerne skripte in podobno). Strežniki MCP se pri tem ne zaženejo in niso kontaktirani. Rezultat se objavi kot komentar k pull requestu, job pade pri tveganju High ali Critical ali napaki pregleda. Potrebuje GitHub Secret `SNYK_TOKEN` (žeton računa Snyk).
+Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-scan.yml) teče ob pull requestu v `main` samo, ko se spremenijo datoteke, s katerimi je nastavljen agent: `.claude/` (skilli, nastavitve, hooki), `.mcp.json`, `.github/mcp.json`, `AGENTS.md` ali `CLAUDE.md`. Skille in njihove skripte pregleda [Cisco Skill Scanner](https://github.com/cisco-ai-defense/skill-scanner) (prompt injection, nevarni prenosi, zlonamerna koda), konfiguracijo MCP, nastavitve in hooke pa [AgentShield](https://github.com/affaan-m/agentshield). Oba tečeta na runnerju brez računa in žetona, strežnikov MCP ne zaženeta. Rezultat se objavi kot komentar k pull requestu, job pade ob novem tveganju High ali Critical ali če pregled ne uspe. Že pregledane najdbe so z razlogi zapisane v [`.github/agent-scan-sprejeto.json`](.github/agent-scan-sprejeto.json).
 
 ## Agentno programiranje
 

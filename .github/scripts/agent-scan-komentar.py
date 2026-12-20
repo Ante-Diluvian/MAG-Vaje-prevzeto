@@ -1,96 +1,116 @@
 import json
 import os
 import sys
+from collections import Counter
+from pathlib import Path
 
-PRAG = 600
-STOPNJE = [(1000, 'Critical'), (600, 'High'), (300, 'Medium'), (0, 'Low')]
-# ni napaka: strežnik ni bil zagnan, pot ne obstaja, datoteka ni konfiguracija MCP
-PRICAKOVANO = {'user_declined', 'file_not_found', 'unknown_config'}
-
-
-def stopnja(ocena):
-    return next(ime for meja, ime in STOPNJE if ocena >= meja)
+SKILLI = Path('.claude/skills')
+SPREJETO = Path('.github/agent-scan-sprejeto.json')
+KONFIGURACIJA = ('.mcp.json', '.github/mcp.json', '.claude/settings.json')
+RESNO = ('critical', 'high')
 
 
-def komentar(podatki):
-    vrstice, tveganja = [], []
-    napake = {}  # sporočilo -> poti ali komponente, da se enaka napaka izpiše enkrat
-    for odziv in podatki.get('scan_path_responses', []):
-        pot = odziv.get('path', '')
-        if (odziv.get('error') or {}).get('category') not in PRICAKOVANO | {None}:
-            napake.setdefault(odziv['error'].get('message'), []).append(pot)
-        for vrsta, kljuc in (('MCP', 'server_risks'), ('skill', 'skill_risks')):
-            for komp in odziv.get(kljuc, []):
-                ime, napaka = komp.get('name'), komp.get('error') or {}
-                najdbe = komp.get('risk_indexes') or {}
-                for tveganje, podrobno in najdbe.items():
-                    tveganja.append((podrobno.get('score', 0), ime, tveganje, podrobno))
-                if najdbe:
-                    najvisja = max(p.get('score', 0) for p in najdbe.values())
-                    izid = f'⚠tveganja: {len(najdbe)}, najvišje {stopnja(najvisja)} ({najvisja})'
-                elif napaka.get('category') == 'user_declined':
-                    izid = '⏸ni zagnan (samodejni zagon strežnikov MCP je izklopljen)'
-                elif napaka:
-                    izid = f"{napaka.get('message')}"
-                    if napaka.get('category') not in PRICAKOVANO:
-                        napake.setdefault(napaka.get('message'), []).append(ime)
-                else:
-                    izid = 'brez tveganj'
-                vrstice.append(f'| `{ime}` | {vrsta} | `{pot}` | {izid} |')
+def preberi(pot):
+    return json.loads(Path(pot).read_text(encoding='utf-8'))
 
-    resna = [t for t in tveganja if t[0] >= PRAG]
-    uspeh = not resna and not napake
-    besedilo = [
-        '## Pregled konfiguracije agenta: brez resnih tveganj'
-        if uspeh
-        else '## Pregled konfiguracije agenta: najdena tveganja ali napake',
-        '',
-        *(
-            ['| Komponenta | Vrsta | Datoteka | Izid |', '| --- | --- | --- | --- |', *vrstice]
-            if vrstice
-            else ['Snyk ni vrnil rezultatov za nobeno komponento.']
-        ),
+
+def skilli(podatki):
+    pregledanih = podatki['summary']['total_skills_scanned']
+    if pregledanih < len(list(SKILLI.rglob('SKILL.md'))):
+        raise ValueError('niso bili pregledani vsi skilli')
+    najdbe = [
+        {
+            'stopnja': n['severity'].lower(),
+            'datoteka': os.path.join(os.path.relpath(skill['skill_path']), n['file_path'] or 'SKILL.md'),
+            'vrstica': n['line_number'],
+            'najdba': n['title'],
+            'dokaz': n['rule_id'],
+        }
+        for skill in podatki['results']
+        for n in skill['findings']
     ]
-    if tveganja:
-        besedilo += ['', '### Tveganja', '']
-        for ocena, ime, tveganje, podrobno in sorted(tveganja, key=lambda t: -t[0]):
-            mesta = ', '.join(
-                f"{m['start']['path']}:{m['start'].get('line', '')}".rstrip(':')
-                for m in podrobno.get('locations', [])
-            )
-            besedilo.append(
-                f'- **{ime}** · `{tveganje}` · {stopnja(ocena)} ({ocena}): {podrobno.get("evidence", "")}'
-                + (f' ({mesta})' if mesta else '')
-            )
-    if napake:
-        besedilo += ['', '### Napake pri pregledu', '']
-        for sporocilo, kje in napake.items():
-            besedilo.append(f"- {sporocilo} ({', '.join(f'`{k}`' for k in kje)})")
-    besedilo += [
-        '',
-        f'Preverjanje pade pri tveganju z oceno vsaj {PRAG} (High, Critical) ali napaki. '
-        'Strežniki MCP niso bili zagnani niti kontaktirani.',
+    return f'skilli: {pregledanih}', najdbe
+
+
+def nastavitve(podatki):
+    pregledanih = podatki['summary']['filesScanned']
+    if pregledanih == 0:
+        raise ValueError('ni bila pregledana nobena datoteka')
+    # AgentShield neveljaven JSON tiho preskoči
+    for pot in filter(os.path.exists, KONFIGURACIJA):
+        try:
+            preberi(pot)
+        except ValueError as napaka:
+            raise ValueError(f'{pot} ni veljaven JSON') from napaka
+    najdbe = [
+        {
+            'stopnja': n['severity'],
+            'datoteka': n['file'],
+            'vrstica': n.get('line'),
+            'najdba': n['title'],
+            'dokaz': n.get('evidence', ''),
+        }
+        for n in podatki['findings']
     ]
-    return '\n'.join(besedilo), uspeh
+    return f'datoteke: {pregledanih}', najdbe
 
 
-def main(pot):
-    zagon = os.environ.get('ZAGON_URL')
-    noga = f'\n\n[Dnevnik zagona]({zagon})' if zagon else ''
-    try:
-        with open(pot, encoding='utf-8') as datoteka:
-            podatki = json.load(datoteka)
-    except (OSError, ValueError):
-        print(
-            '## Pregled konfiguracije agenta se ni izvedel\n\nSnyk Agent Scan ni vrnil rezultatov v '
-            'JSON. Preveri, ali je nastavljen GitHub Secret `SNYK_TOKEN` in ali ni dosežena dnevna '
-            'omejitev pregledov.' + noga
+def kljuc(najdba):
+    # brez vrstice, da premik besedila v datoteki ne naredi nove najdbe
+    return najdba['datoteka'], najdba['najdba'], najdba['dokaz']
+
+
+def opis(najdba):
+    mesto = najdba['datoteka'] + (f":{najdba['vrstica']}" if najdba['vrstica'] else '')
+    return f"- **{najdba['stopnja'].capitalize()}** `{mesto}`: {' '.join(najdba['najdba'].split())}"
+
+
+def main(pot_skilli, pot_nastavitve):
+    sprejete = Counter({kljuc(s): s['stevilo'] for s in preberi(SPREJETO)})
+    vrstice, nove, ostale, napake = [], [], [], []
+    for naziv, orodje, pot, razcleni in (
+        ('Skilli', 'Cisco Skill Scanner', pot_skilli, skilli),
+        ('MCP, nastavitve, hooki, navodila', 'AgentShield', pot_nastavitve, nastavitve),
+    ):
+        try:
+            obseg, najdbe = razcleni(preberi(pot))
+        except (OSError, ValueError, KeyError, TypeError) as napaka:
+            napake.append(f'- {orodje}: pregled ni uspel ({type(napaka).__name__}: {napaka})')
+            vrstice.append(f'| {naziv} | {orodje} | ni uspelo | | | |')
+            continue
+        resne = [n for n in najdbe if n['stopnja'] in RESNO]
+        manjse = [n for n in najdbe if n['stopnja'] not in RESNO]
+        nepregledane = []
+        for n in resne:
+            if sprejete[kljuc(n)] > 0:
+                sprejete[kljuc(n)] -= 1
+            else:
+                nepregledane.append(n)
+        vrstice.append(
+            f'| {naziv} | {orodje} | {obseg} | {len(nepregledane)} | {len(resne) - len(nepregledane)} | {len(manjse)} |'
         )
-        return 1
-    besedilo, uspeh = komentar(podatki)
-    print(besedilo + noga)
+        nove += nepregledane
+        ostale += manjse
+
+    uspeh = not nove and not napake
+    print(f"## Pregled konfiguracije agenta: {'brez novih resnih tveganj' if uspeh else 'najdena tveganja ali napake'}\n")
+    print('| Pregled | Orodje | Pregledano | Nova resna tveganja | Sprejeta resna | Manjša |')
+    print('| --- | --- | --- | --- | --- | --- |')
+    print(*vrstice, sep='\n')
+    if nove:
+        print('\n### Nova resna tveganja\n', *map(opis, nove), sep='\n')
+    if napake:
+        print('\n### Napake pri pregledu\n', *napake, sep='\n')
+    if ostale:
+        print('\n<details><summary>Manjša tveganja (Medium, Low, Info)</summary>\n', *map(opis, ostale), '\n</details>', sep='\n')
+    print(
+        f'\nPreverjanje pade ob novem tveganju High ali Critical ali če pregled ne uspe. Že pregledane najdbe z razlogi '
+        f'so v `{SPREJETO}`. Strežniki MCP niso bili zagnani niti kontaktirani.'
+    )
+    if os.environ.get('ZAGON_URL'):
+        print(f"\n[Dnevnik zagona]({os.environ['ZAGON_URL']})")
     return 0 if uspeh else 1
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(*sys.argv[1:]))

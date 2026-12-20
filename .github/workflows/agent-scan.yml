@@ -5,11 +5,14 @@ on:
     branches: [main]
     paths:
       - '**/SKILL.md'
-      - '.claude/skills/**'
+      - '.claude/**'
       - '.mcp.json'
       - '.github/mcp.json'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
       - '.github/workflows/agent-scan.yml'
       - '.github/scripts/agent-scan-komentar.py'
+      - '.github/agent-scan-sprejeto.json'
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ concurrency:
 
 jobs:
   agent-scan:
-    name: Snyk Agent Scan
+    name: Agent Scan
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,24 +31,34 @@ jobs:
     steps:
       - name: Prevzem kode
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false # skenerja ne potrebujeta žetona
 
       - name: Namesti uv
         uses: astral-sh/setup-uv@v10.4.2 # nima oznake samo z glavno različico (v10)
 
-      - name: Snyk Agent Scan
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Skilli (Cisco Skill Scanner)
         run: |
-          uvx snyk-agent-scan@0.7.4 scan --json .mcp.json .github/mcp.json .claude/skills \
-            < /dev/null > rezultat.json || true
+          uvx --from cisco-ai-skill-scanner==2.3.3 skill-scanner scan-all .claude/skills --recursive \
+            --use-behavioral --use-trigger --format json --output-json skilli.json || true
 
-      # Komentar se objavi vedno, job pa pade, če skripta najde tveganje High ali Critical ali napako
+      # AgentShield dobi samo datoteke agenta. Konfiguracijo le prebere, strežnikov MCP in hookov ne zažene.
+      - name: MCP, nastavitve in hooki (AgentShield)
+        env:
+          npm_config_ignore_scripts: 'true'
+        run: |
+          mapa="$RUNNER_TEMP/konfiguracija"
+          mkdir -p "$mapa"
+          git ls-files -z .claude .mcp.json .github/mcp.json AGENTS.md CLAUDE.md | xargs -0 cp --parents -t "$mapa"
+          npx --yes ecc-agentshield@1.6.0 scan --path "$mapa" --format json > nastavitve.json || true
+
+      # Komentar se objavi vedno, job pa pade ob novem tveganju High ali Critical ali če pregled ne uspe
       - name: Komentar z rezultati k PR
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           ZAGON_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 .github/scripts/agent-scan-komentar.py rezultat.json > komentar.md && izid=0 || izid=$?
+          python3 .github/scripts/agent-scan-komentar.py skilli.json nastavitve.json > komentar.md && izid=0 || izid=$?
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file komentar.md
           exit "$izid"
