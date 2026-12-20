@@ -167,7 +167,7 @@ Pregled konfiguracije agenta (`.github/workflows/agent-scan.yml`, Snyk Agent Sca
 ## MCP (`.mcp.json`)
 
 - `github`: oddaljeni strežnik GitHub MCP (repozitorij, PR-ji, Actions, issue-ji) za
-  `Ante-Diluvian/MAG-Vaje-prevzeto`. Uporabi ga za stanje cevovoda po pushu, branje logov padlega
+  `prevzeto/MAG-Vaje-prevzeto`. Uporabi ga za stanje cevovoda po pushu, branje logov padlega
   joba in odprtje PR-ja z opisom (`gh` ni nameščen).
 - Žeton je v okoljski spremenljivki `GITHUB_PERSONAL_ACCESS_TOKEN`. Nikoli ga ne zapiši v datoteko,
   ne izpiši in ne pošlji naprej. Če manjka, prosi uporabnika, naj ga nastavi.

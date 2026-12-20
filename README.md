@@ -1,6 +1,6 @@
 # Mehanična delavnica
 
-[![CI/CD](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/prevzeto/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/prevzeto/MAG-Vaje-prevzeto/actions/workflows/ci-cd.yml)
 
 Aplikacija za mehanične delavnice: delovni nalogi, rezervni deli, računi in evidenca strank. Vloge: mehanik, stranka, vodja delavnice.
 
@@ -62,7 +62,7 @@ Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-sca
 
 ## Agentno programiranje
 
-Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/Ante-Diluvian/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.
+Repozitorij je pripravljen za delo z agentom **[Claude Code](https://claude.com/claude-code)** (Anthropic). Prva funkcionalnost, ki jo je agent razvil po specifikacijskem toku, je [opomnik za servis](docs/specs/001-opomnik-za-servis/) ([PR #4](https://github.com/prevzeto/MAG-Vaje-prevzeto/pull/4)), z modelom Claude Opus 5.5.
 
 ### Zagon
 

@@ -425,10 +425,15 @@ jobs:
             fi
           done
 
+      # Render sprejme samo sliko iz repozitorija slik, ki je nastavljen na storitvi (ime se spremeni z lastnikom repozitorija).
       - name: Backend - namesti na Render
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl --fail --silent --show-error -X POST --url-query "imgURL=$SLIKA:$GITHUB_SHA" "$RENDER_DEPLOY_HOOK_URL"
+        run: |
+          if ! curl --fail --silent --show-error -X POST --url-query "imgURL=$SLIKA:$GITHUB_SHA" "$RENDER_DEPLOY_HOOK_URL"; then
+            echo "::error::Render je zavrnil sliko $SLIKA:$GITHUB_SHA. V nastavitvah storitve na Renderju mora biti Image URL $SLIKA:latest, paket na GHCR pa javen. Nato ponovno zaženi job."
+            exit 1
+          fi
 
       # Frontend prebere URL backenda ob zagonu iz env.js, zato ga ni treba ponovno graditi.
       - name: Frontend - nastavi URL backenda
